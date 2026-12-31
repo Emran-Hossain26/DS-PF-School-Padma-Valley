@@ -1,0 +1,475 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Helper Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'it.kalbela2@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isReqStr(data, field, minLen, maxLen) {
+      return (field in data) && data[field] is string && data[field].size() >= minLen && data[field].size() <= maxLen;
+    }
+
+    function isSafeUrlOrEmpty(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen && (
+        data[field].size() == 0 ||
+        data[field].matches('^https?://.*') ||
+        data[field].matches('^/src/assets/.*') ||
+        data[field].matches('^/assets/.*')
+      ));
+    }
+
+    // ---------- Schema Validation Helpers ----------
+    function isValidSchoolInfo(data) {
+      return data.keys().hasAll(['name', 'shortName', 'tagline', 'principalName', 'principalMessage', 'address', 'phone', 'email', 'admissionStatus', 'admissionSession'])
+        && data.keys().hasOnly([
+          'name', 'nameBn', 'shortName', 'tagline', 'taglineBn', 'eiin', 'established',
+          'principalName', 'principalTitle', 'principalQualification', 'principalMessage',
+          'principalMessageBn', 'principalImage', 'address', 'addressBn', 'phone',
+          'admissionsPhone', 'whatsappPhone', 'email', 'officeHours', 'officeHoursBn',
+          'admissionStatus', 'admissionSession', 'customTickerNote', 'customTickerNoteBn'
+        ])
+        && isReqStr(data, 'name', 2, 140)
+        && isOptStr(data, 'nameBn', 140)
+        && isReqStr(data, 'shortName', 2, 80)
+        && isReqStr(data, 'tagline', 2, 200)
+        && isOptStr(data, 'taglineBn', 200)
+        && isOptStr(data, 'eiin', 30)
+        && isOptStr(data, 'established', 10)
+        && isReqStr(data, 'principalName', 2, 120)
+        && isOptStr(data, 'principalTitle', 80)
+        && isOptStr(data, 'principalQualification', 160)
+        && isReqStr(data, 'principalMessage', 10, 3000)
+        && isOptStr(data, 'principalMessageBn', 3000)
+        && isSafeUrlOrEmpty(data, 'principalImage', 600)
+        && isReqStr(data, 'address', 4, 300)
+        && isOptStr(data, 'addressBn', 300)
+        && isReqStr(data, 'phone', 6, 40)
+        && isOptStr(data, 'admissionsPhone', 40)
+        && isOptStr(data, 'whatsappPhone', 40)
+        && isReqStr(data, 'email', 5, 120)
+        && isOptStr(data, 'officeHours', 160)
+        && isOptStr(data, 'officeHoursBn', 160)
+        && data.admissionStatus in ['Open', 'Waitlist', 'Closed']
+        && isReqStr(data, 'admissionSession', 2, 60)
+        && isOptStr(data, 'customTickerNote', 300)
+        && isOptStr(data, 'customTickerNoteBn', 300);
+    }
+
+    function isValidNotice(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'date', 'summary', 'body', 'urgent'])
+        && data.keys().hasOnly(['id', 'title', 'titleBn', 'category', 'date', 'summary', 'summaryBn', 'body', 'bodyBn', 'urgent', 'attachmentName'])
+        && isValidId(data.id)
+        && isReqStr(data, 'title', 2, 240)
+        && isOptStr(data, 'titleBn', 240)
+        && data.category in ['Academic', 'Events', 'Holidays', 'Exams']
+        && isReqStr(data, 'date', 8, 20)
+        && isReqStr(data, 'summary', 2, 500)
+        && isOptStr(data, 'summaryBn', 500)
+        && isReqStr(data, 'body', 2, 6000)
+        && isOptStr(data, 'bodyBn', 6000)
+        && data.urgent is bool
+        && isOptStr(data, 'attachmentName', 160);
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'date', 'location', 'imageUrl', 'summary', 'details', 'coordinator'])
+        && data.keys().hasOnly(['id', 'title', 'titleBn', 'category', 'date', 'location', 'imageUrl', 'summary', 'summaryBn', 'details', 'detailsBn', 'coordinator'])
+        && isValidId(data.id)
+        && isReqStr(data, 'title', 2, 200)
+        && isOptStr(data, 'titleBn', 200)
+        && data.category in ['Science', 'Cultural', 'Sports', 'Clubs']
+        && isReqStr(data, 'date', 8, 20)
+        && isReqStr(data, 'location', 2, 200)
+        && isSafeUrlOrEmpty(data, 'imageUrl', 600)
+        && isReqStr(data, 'summary', 2, 500)
+        && isOptStr(data, 'summaryBn', 500)
+        && isReqStr(data, 'details', 2, 4000)
+        && isOptStr(data, 'detailsBn', 4000)
+        && isReqStr(data, 'coordinator', 2, 160);
+    }
+
+    function isValidBlog(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'author', 'authorRole', 'date', 'readTime', 'imageUrl', 'excerpt', 'content'])
+        && data.keys().hasOnly(['id', 'title', 'titleBn', 'category', 'author', 'authorRole', 'date', 'readTime', 'imageUrl', 'excerpt', 'excerptBn', 'content', 'contentBn'])
+        && isValidId(data.id)
+        && isReqStr(data, 'title', 2, 240)
+        && isOptStr(data, 'titleBn', 240)
+        && data.category in ['Education Tips', 'Student Achievements', 'Teacher Insights', 'Campus Life']
+        && isReqStr(data, 'author', 2, 120)
+        && isReqStr(data, 'authorRole', 2, 160)
+        && isReqStr(data, 'date', 8, 20)
+        && isReqStr(data, 'readTime', 2, 40)
+        && isSafeUrlOrEmpty(data, 'imageUrl', 600)
+        && isReqStr(data, 'excerpt', 2, 600)
+        && isOptStr(data, 'excerptBn', 600)
+        && data.content is list && data.content.size() >= 1 && data.content.size() <= 40 && data.content[0] is string
+        && (!('contentBn' in data) || (data.contentBn is list && data.contentBn.size() <= 40 && (data.contentBn.size() == 0 || data.contentBn[0] is string)));
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'date', 'imageUrl', 'caption'])
+        && data.keys().hasOnly(['id', 'title', 'titleBn', 'category', 'date', 'imageUrl', 'caption', 'featured'])
+        && isValidId(data.id)
+        && isReqStr(data, 'title', 2, 180)
+        && isOptStr(data, 'titleBn', 180)
+        && data.category in ['Campus', 'Sports', 'Classroom', 'Cultural Events']
+        && isReqStr(data, 'date', 8, 20)
+        && isSafeUrlOrEmpty(data, 'imageUrl', 600)
+        && isReqStr(data, 'caption', 2, 400)
+        && (!('featured' in data) || data.featured is bool);
+    }
+
+    function isValidVideoItem(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'date', 'youtubeId', 'caption'])
+        && data.keys().hasOnly(['id', 'title', 'titleBn', 'category', 'date', 'youtubeId', 'duration', 'caption'])
+        && isValidId(data.id)
+        && isReqStr(data, 'title', 2, 180)
+        && isOptStr(data, 'titleBn', 180)
+        && data.category in ['Campus', 'Sports', 'Classroom', 'Cultural Events']
+        && isReqStr(data, 'date', 8, 20)
+        && isReqStr(data, 'youtubeId', 6, 32)
+        && data.youtubeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isOptStr(data, 'duration', 20)
+        && isReqStr(data, 'caption', 2, 400);
+    }
+
+    function isValidTeacher(data) {
+      return data.keys().hasAll(['id', 'name', 'designation', 'wing', 'subject', 'qualification', 'experience', 'email', 'initials'])
+        && data.keys().hasOnly(['id', 'name', 'designation', 'wing', 'subject', 'qualification', 'experience', 'email', 'imageUrl', 'initials'])
+        && isValidId(data.id)
+        && isReqStr(data, 'name', 2, 140)
+        && isReqStr(data, 'designation', 2, 140)
+        && data.wing in ['Leadership', 'Primary', 'Secondary']
+        && isReqStr(data, 'subject', 2, 160)
+        && isReqStr(data, 'qualification', 2, 200)
+        && isReqStr(data, 'experience', 1, 60)
+        && isReqStr(data, 'email', 5, 120)
+        && isSafeUrlOrEmpty(data, 'imageUrl', 600)
+        && isReqStr(data, 'initials', 1, 6);
+    }
+
+    function isValidCommitteeMember(data) {
+      return data.keys().hasAll(['id', 'name', 'role', 'affiliation', 'term', 'initials'])
+        && data.keys().hasOnly(['id', 'name', 'nameBn', 'role', 'roleBn', 'affiliation', 'term', 'initials'])
+        && isValidId(data.id)
+        && isReqStr(data, 'name', 2, 140)
+        && isOptStr(data, 'nameBn', 140)
+        && isReqStr(data, 'role', 2, 140)
+        && isOptStr(data, 'roleBn', 140)
+        && isReqStr(data, 'affiliation', 2, 200)
+        && isReqStr(data, 'term', 2, 40)
+        && isReqStr(data, 'initials', 1, 6);
+    }
+
+    function isValidAchievement(data) {
+      return data.keys().hasAll(['id', 'year', 'title', 'recipient', 'organization'])
+        && data.keys().hasOnly(['id', 'year', 'title', 'recipient', 'organization'])
+        && isValidId(data.id)
+        && isReqStr(data, 'year', 4, 10)
+        && isReqStr(data, 'title', 2, 220)
+        && isReqStr(data, 'recipient', 2, 160)
+        && isReqStr(data, 'organization', 2, 220);
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll(['id', 'quote', 'name', 'role', 'relation'])
+        && data.keys().hasOnly(['id', 'quote', 'name', 'role', 'relation'])
+        && isValidId(data.id)
+        && isReqStr(data, 'quote', 5, 1000)
+        && isReqStr(data, 'name', 2, 120)
+        && isReqStr(data, 'role', 2, 140)
+        && isReqStr(data, 'relation', 2, 140);
+    }
+
+    function isValidRoutineItem(data) {
+      return data.keys().hasAll(['id', 'type', 'title', 'className', 'dayOrDate', 'timeSlot', 'subjectOrEvent'])
+        && data.keys().hasOnly(['id', 'type', 'title', 'titleBn', 'className', 'dayOrDate', 'timeSlot', 'subjectOrEvent', 'roomOrNote'])
+        && isValidId(data.id)
+        && data.type in ['Class Routine', 'Exam Routine', 'Academic Calendar']
+        && isReqStr(data, 'title', 2, 200)
+        && isOptStr(data, 'titleBn', 200)
+        && isReqStr(data, 'className', 2, 80)
+        && isReqStr(data, 'dayOrDate', 2, 80)
+        && isReqStr(data, 'timeSlot', 2, 80)
+        && isReqStr(data, 'subjectOrEvent', 2, 200)
+        && isOptStr(data, 'roomOrNote', 160);
+    }
+
+    function isValidFeeRow(data) {
+      return data.keys().hasAll(['id', 'className', 'wing', 'admissionFee', 'monthlyTuition', 'annualSessionFee', 'examFee'])
+        && data.keys().hasOnly(['id', 'className', 'wing', 'admissionFee', 'monthlyTuition', 'annualSessionFee', 'examFee', 'notes'])
+        && isValidId(data.id)
+        && isReqStr(data, 'className', 2, 80)
+        && data.wing in ['Primary', 'Secondary']
+        && data.admissionFee is number && data.admissionFee >= 0 && data.admissionFee <= 500000
+        && data.monthlyTuition is number && data.monthlyTuition >= 0 && data.monthlyTuition <= 100000
+        && data.annualSessionFee is number && data.annualSessionFee >= 0 && data.annualSessionFee <= 200000
+        && data.examFee is number && data.examFee >= 0 && data.examFee <= 50000
+        && isOptStr(data, 'notes', 240);
+    }
+
+    function isValidResultRecord(data) {
+      return data.keys().hasAll(['id', 'roll', 'studentName', 'className', 'examName', 'year', 'gpa', 'grade', 'status', 'subjects'])
+        && data.keys().hasOnly(['id', 'roll', 'studentName', 'className', 'stream', 'examName', 'year', 'gpa', 'grade', 'meritPosition', 'status', 'subjects'])
+        && isValidId(data.id)
+        && isReqStr(data, 'roll', 1, 30)
+        && isReqStr(data, 'studentName', 2, 140)
+        && isReqStr(data, 'className', 2, 60)
+        && isOptStr(data, 'stream', 60)
+        && isReqStr(data, 'examName', 2, 120)
+        && isReqStr(data, 'year', 4, 10)
+        && data.gpa is number && data.gpa >= 0 && data.gpa <= 5.0
+        && isReqStr(data, 'grade', 1, 10)
+        && isOptStr(data, 'meritPosition', 40)
+        && data.status in ['Passed', 'Promoted', 'Referred']
+        && data.subjects is list && data.subjects.size() >= 1 && data.subjects.size() <= 20 && data.subjects[0] is map;
+    }
+
+    function isValidFacilityItem(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'description', 'capacityOrHours', 'iconKey'])
+        && data.keys().hasOnly(['id', 'title', 'titleBn', 'category', 'description', 'descriptionBn', 'capacityOrHours', 'iconKey'])
+        && isValidId(data.id)
+        && isReqStr(data, 'title', 2, 160)
+        && isOptStr(data, 'titleBn', 160)
+        && isReqStr(data, 'category', 2, 80)
+        && isReqStr(data, 'description', 4, 600)
+        && isOptStr(data, 'descriptionBn', 600)
+        && isReqStr(data, 'capacityOrHours', 2, 120)
+        && isReqStr(data, 'iconKey', 2, 40);
+    }
+
+    function isValidBusRoute(data) {
+      return data.keys().hasAll(['id', 'routeName', 'busNumber', 'stops', 'morningDeparture', 'afternoonReturn', 'monthlyFee', 'driverContact'])
+        && data.keys().hasOnly(['id', 'routeName', 'busNumber', 'stops', 'morningDeparture', 'afternoonReturn', 'monthlyFee', 'driverContact'])
+        && isValidId(data.id)
+        && isReqStr(data, 'routeName', 2, 120)
+        && isReqStr(data, 'busNumber', 2, 40)
+        && isReqStr(data, 'stops', 2, 400)
+        && isReqStr(data, 'morningDeparture', 2, 40)
+        && isReqStr(data, 'afternoonReturn', 2, 40)
+        && data.monthlyFee is number && data.monthlyFee >= 0 && data.monthlyFee <= 50000
+        && isReqStr(data, 'driverContact', 6, 40);
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['id', 'referenceCode', 'studentName', 'dateOfBirth', 'desiredClass', 'guardianName', 'phone', 'email', 'submittedAt', 'status'])
+        && data.keys().hasOnly(['id', 'referenceCode', 'studentName', 'dateOfBirth', 'desiredClass', 'stream', 'guardianName', 'phone', 'email', 'previousSchool', 'message', 'submittedAt', 'status'])
+        && isValidId(data.id)
+        && isReqStr(data, 'referenceCode', 4, 40)
+        && isReqStr(data, 'studentName', 2, 140)
+        && isReqStr(data, 'dateOfBirth', 6, 20)
+        && isReqStr(data, 'desiredClass', 2, 60)
+        && isOptStr(data, 'stream', 60)
+        && isReqStr(data, 'guardianName', 2, 140)
+        && isReqStr(data, 'phone', 6, 40)
+        && isReqStr(data, 'email', 5, 140)
+        && isOptStr(data, 'previousSchool', 200)
+        && isOptStr(data, 'message', 1200)
+        && isReqStr(data, 'submittedAt', 8, 50)
+        && data.status in ['New', 'Reviewed', 'Contacted', 'Enrolled'];
+    }
+
+    function isValidReunionRsvp(data) {
+      return data.keys().hasAll(['id', 'ticketCode', 'fullName', 'batchYear', 'phone', 'email', 'guests', 'tshirtSize', 'registeredAt', 'status'])
+        && data.keys().hasOnly(['id', 'ticketCode', 'fullName', 'batchYear', 'profession', 'city', 'phone', 'email', 'guests', 'tshirtSize', 'message', 'registeredAt', 'status'])
+        && isValidId(data.id)
+        && isReqStr(data, 'ticketCode', 4, 40)
+        && isReqStr(data, 'fullName', 2, 140)
+        && isReqStr(data, 'batchYear', 4, 10)
+        && isOptStr(data, 'profession', 160)
+        && isOptStr(data, 'city', 100)
+        && isReqStr(data, 'phone', 6, 40)
+        && isReqStr(data, 'email', 5, 140)
+        && data.guests is number && data.guests >= 1 && data.guests <= 10
+        && data.tshirtSize in ['S', 'M', 'L', 'XL', 'XXL']
+        && isOptStr(data, 'message', 1000)
+        && isReqStr(data, 'registeredAt', 8, 50)
+        && data.status in ['Confirmed', 'Pending', 'Cancelled'];
+    }
+
+    // ---------- Connectivity Probe ----------
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ---------- Trusted Admin Directory ----------
+    match /admins/{userId} {
+      allow get: if isVerified() && (request.auth.uid == userId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // ---------- Public School Config ----------
+    match /schoolConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(configId) && isValidSchoolInfo(incoming());
+      allow update: if isAdmin() && isValidId(configId) && isValidSchoolInfo(incoming());
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // ---------- Public Catalog Collections (Admin Write Only) ----------
+    match /notices/{noticeId} {
+      allow get: if isValidId(noticeId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(noticeId) && isValidNotice(incoming());
+      allow update: if isAdmin() && isValidId(noticeId) && isValidNotice(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(noticeId);
+    }
+
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(activityId) && isValidActivity(incoming());
+      allow update: if isAdmin() && isValidId(activityId) && isValidActivity(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(activityId);
+    }
+
+    match /blogs/{blogId} {
+      allow get: if isValidId(blogId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(blogId) && isValidBlog(incoming());
+      allow update: if isAdmin() && isValidId(blogId) && isValidBlog(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(blogId);
+    }
+
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(itemId) && isValidGalleryItem(incoming());
+      allow update: if isAdmin() && isValidId(itemId) && isValidGalleryItem(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(videoId) && isValidVideoItem(incoming());
+      allow update: if isAdmin() && isValidId(videoId) && isValidVideoItem(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(videoId);
+    }
+
+    match /teachers/{teacherId} {
+      allow get: if isValidId(teacherId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(teacherId) && isValidTeacher(incoming());
+      allow update: if isAdmin() && isValidId(teacherId) && isValidTeacher(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(teacherId);
+    }
+
+    match /committee/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(memberId) && isValidCommitteeMember(incoming());
+      allow update: if isAdmin() && isValidId(memberId) && isValidCommitteeMember(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    match /achievements/{achievementId} {
+      allow get: if isValidId(achievementId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(achievementId) && isValidAchievement(incoming());
+      allow update: if isAdmin() && isValidId(achievementId) && isValidAchievement(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(achievementId);
+    }
+
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(testimonialId) && isValidTestimonial(incoming());
+      allow update: if isAdmin() && isValidId(testimonialId) && isValidTestimonial(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(testimonialId);
+    }
+
+    match /routines/{routineId} {
+      allow get: if isValidId(routineId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(routineId) && isValidRoutineItem(incoming());
+      allow update: if isAdmin() && isValidId(routineId) && isValidRoutineItem(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(routineId);
+    }
+
+    match /fees/{feeId} {
+      allow get: if isValidId(feeId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(feeId) && isValidFeeRow(incoming());
+      allow update: if isAdmin() && isValidId(feeId) && isValidFeeRow(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(feeId);
+    }
+
+    match /results/{resultId} {
+      allow get: if isValidId(resultId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(resultId) && isValidResultRecord(incoming());
+      allow update: if isAdmin() && isValidId(resultId) && isValidResultRecord(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(resultId);
+    }
+
+    match /facilities/{facilityId} {
+      allow get: if isValidId(facilityId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(facilityId) && isValidFacilityItem(incoming());
+      allow update: if isAdmin() && isValidId(facilityId) && isValidFacilityItem(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(facilityId);
+    }
+
+    match /busRoutes/{routeId} {
+      allow get: if isValidId(routeId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(routeId) && isValidBusRoute(incoming());
+      allow update: if isAdmin() && isValidId(routeId) && isValidBusRoute(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(routeId);
+    }
+
+    // ---------- Private PII Submissions (Public Create, Admin Read/Manage) ----------
+    match /inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) && isValidInquiry(incoming()) && incoming().status == 'New';
+      allow update: if isAdmin() && isValidId(inquiryId) && isValidInquiry(incoming()) && incoming().id == existing().id && incoming().referenceCode == existing().referenceCode && incoming().submittedAt == existing().submittedAt;
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    match /reunionRsvps/{rsvpId} {
+      allow get: if isAdmin() && isValidId(rsvpId);
+      allow list: if isAdmin();
+      allow create: if isValidId(rsvpId) && isValidReunionRsvp(incoming()) && incoming().status == 'Pending';
+      allow update: if isAdmin() && isValidId(rsvpId) && isValidReunionRsvp(incoming()) && incoming().id == existing().id && incoming().ticketCode == existing().ticketCode && incoming().registeredAt == existing().registeredAt;
+      allow delete: if isAdmin() && isValidId(rsvpId);
+    }
+  }
+}

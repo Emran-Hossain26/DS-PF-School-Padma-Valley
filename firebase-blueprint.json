@@ -1,0 +1,400 @@
+{
+  "entities": {
+    "SchoolInfo": {
+      "title": "SchoolInfo",
+      "description": "Public school profile, principal message, contact info, and ticker settings (bilingual EN/BN).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 140 },
+        "nameBn": { "type": "string", "maxLength": 140 },
+        "shortName": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "taglineBn": { "type": "string", "maxLength": 200 },
+        "eiin": { "type": "string", "maxLength": 30 },
+        "established": { "type": "string", "maxLength": 10 },
+        "principalName": { "type": "string", "maxLength": 120 },
+        "principalTitle": { "type": "string", "maxLength": 80 },
+        "principalQualification": { "type": "string", "maxLength": 160 },
+        "principalMessage": { "type": "string", "maxLength": 3000 },
+        "principalMessageBn": { "type": "string", "maxLength": 3000 },
+        "principalImage": { "type": "string", "maxLength": 500 },
+        "address": { "type": "string", "maxLength": 300 },
+        "addressBn": { "type": "string", "maxLength": 300 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "admissionsPhone": { "type": "string", "maxLength": 40 },
+        "whatsappPhone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 120 },
+        "officeHours": { "type": "string", "maxLength": 160 },
+        "officeHoursBn": { "type": "string", "maxLength": 160 },
+        "admissionStatus": { "type": "string", "enum": ["Open", "Waitlist", "Closed"] },
+        "admissionSession": { "type": "string", "maxLength": 60 },
+        "customTickerNote": { "type": "string", "maxLength": 300 },
+        "customTickerNoteBn": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["name", "shortName", "tagline", "principalName", "principalMessage", "address", "phone", "email", "admissionStatus", "admissionSession"]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Official school notices shown on the Notice Board and urgent marquee ticker.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 240 },
+        "titleBn": { "type": "string", "maxLength": 240 },
+        "category": { "type": "string", "enum": ["Academic", "Events", "Holidays", "Exams"] },
+        "date": { "type": "string", "maxLength": 20 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "summaryBn": { "type": "string", "maxLength": 500 },
+        "body": { "type": "string", "maxLength": 6000 },
+        "bodyBn": { "type": "string", "maxLength": 6000 },
+        "urgent": { "type": "boolean" },
+        "attachmentName": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["id", "title", "category", "date", "summary", "body", "urgent"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Co-curricular events, science fairs, sports meets, and cultural programs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "titleBn": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Science", "Cultural", "Sports", "Clubs"] },
+        "date": { "type": "string", "maxLength": 20 },
+        "location": { "type": "string", "maxLength": 200 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "summaryBn": { "type": "string", "maxLength": 500 },
+        "details": { "type": "string", "maxLength": 4000 },
+        "detailsBn": { "type": "string", "maxLength": 4000 },
+        "coordinator": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["id", "title", "category", "date", "location", "imageUrl", "summary", "details", "coordinator"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "School news articles, teacher insights, and student achievement stories.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 240 },
+        "titleBn": { "type": "string", "maxLength": 240 },
+        "category": { "type": "string", "enum": ["Education Tips", "Student Achievements", "Teacher Insights", "Campus Life"] },
+        "author": { "type": "string", "maxLength": 120 },
+        "authorRole": { "type": "string", "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 20 },
+        "readTime": { "type": "string", "maxLength": 40 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "excerpt": { "type": "string", "maxLength": 600 },
+        "excerptBn": { "type": "string", "maxLength": 600 },
+        "content": { "type": "array" },
+        "contentBn": { "type": "array" }
+      },
+      "required": ["id", "title", "category", "author", "authorRole", "date", "readTime", "imageUrl", "excerpt", "content"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Categorized school campus photo gallery entries.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 180 },
+        "titleBn": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "enum": ["Campus", "Sports", "Classroom", "Cultural Events"] },
+        "date": { "type": "string", "maxLength": 20 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "caption": { "type": "string", "maxLength": 400 },
+        "featured": { "type": "boolean" }
+      },
+      "required": ["id", "title", "category", "date", "imageUrl", "caption"]
+    },
+    "VideoItem": {
+      "title": "VideoItem",
+      "description": "Embedded YouTube videos for campus tours, sports, and cultural highlights.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 180 },
+        "titleBn": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "enum": ["Campus", "Sports", "Classroom", "Cultural Events"] },
+        "date": { "type": "string", "maxLength": 20 },
+        "youtubeId": { "type": "string", "maxLength": 32 },
+        "duration": { "type": "string", "maxLength": 20 },
+        "caption": { "type": "string", "maxLength": 400 }
+      },
+      "required": ["id", "title", "category", "date", "youtubeId", "caption"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Faculty directory profile records.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 140 },
+        "designation": { "type": "string", "maxLength": 140 },
+        "wing": { "type": "string", "enum": ["Leadership", "Primary", "Secondary"] },
+        "subject": { "type": "string", "maxLength": 160 },
+        "qualification": { "type": "string", "maxLength": 200 },
+        "experience": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 120 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "initials": { "type": "string", "maxLength": 6 }
+      },
+      "required": ["id", "name", "designation", "wing", "subject", "qualification", "experience", "email", "initials"]
+    },
+    "CommitteeMember": {
+      "title": "CommitteeMember",
+      "description": "Governing body and managing committee members.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 140 },
+        "nameBn": { "type": "string", "maxLength": 140 },
+        "role": { "type": "string", "maxLength": 140 },
+        "roleBn": { "type": "string", "maxLength": 140 },
+        "affiliation": { "type": "string", "maxLength": 200 },
+        "term": { "type": "string", "maxLength": 40 },
+        "initials": { "type": "string", "maxLength": 6 }
+      },
+      "required": ["id", "name", "role", "affiliation", "term", "initials"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Academic awards, board honors, and competition victories.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "year": { "type": "string", "maxLength": 10 },
+        "title": { "type": "string", "maxLength": 220 },
+        "recipient": { "type": "string", "maxLength": 160 },
+        "organization": { "type": "string", "maxLength": 220 }
+      },
+      "required": ["id", "year", "title", "recipient", "organization"]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Parent and alumni testimonials.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "quote": { "type": "string", "maxLength": 1000 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "maxLength": 140 },
+        "relation": { "type": "string", "maxLength": 140 }
+      },
+      "required": ["id", "quote", "name", "role", "relation"]
+    },
+    "RoutineItem": {
+      "title": "RoutineItem",
+      "description": "Class routines, exam schedules, and academic calendar entries.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["Class Routine", "Exam Routine", "Academic Calendar"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "titleBn": { "type": "string", "maxLength": 200 },
+        "className": { "type": "string", "maxLength": 80 },
+        "dayOrDate": { "type": "string", "maxLength": 80 },
+        "timeSlot": { "type": "string", "maxLength": 80 },
+        "subjectOrEvent": { "type": "string", "maxLength": 200 },
+        "roomOrNote": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["id", "type", "title", "className", "dayOrDate", "timeSlot", "subjectOrEvent"]
+    },
+    "FeeRow": {
+      "title": "FeeRow",
+      "description": "Tuition and admission fee schedule per class level.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "className": { "type": "string", "maxLength": 80 },
+        "wing": { "type": "string", "enum": ["Primary", "Secondary"] },
+        "admissionFee": { "type": "number" },
+        "monthlyTuition": { "type": "number" },
+        "annualSessionFee": { "type": "number" },
+        "examFee": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 240 }
+      },
+      "required": ["id", "className", "wing", "admissionFee", "monthlyTuition", "annualSessionFee", "examFee"]
+    },
+    "ResultRecord": {
+      "title": "ResultRecord",
+      "description": "Published student examination result sheets searchable by roll, class, and year.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "roll": { "type": "string", "maxLength": 30 },
+        "studentName": { "type": "string", "maxLength": 140 },
+        "className": { "type": "string", "maxLength": 60 },
+        "stream": { "type": "string", "maxLength": 60 },
+        "examName": { "type": "string", "maxLength": 120 },
+        "year": { "type": "string", "maxLength": 10 },
+        "gpa": { "type": "number" },
+        "grade": { "type": "string", "maxLength": 10 },
+        "meritPosition": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Passed", "Promoted", "Referred"] },
+        "subjects": { "type": "array" }
+      },
+      "required": ["id", "roll", "studentName", "className", "examName", "year", "gpa", "grade", "status", "subjects"]
+    },
+    "FacilityItem": {
+      "title": "FacilityItem",
+      "description": "Campus infrastructure, labs, library, prayer room, and safety facilities.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "titleBn": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 600 },
+        "descriptionBn": { "type": "string", "maxLength": 600 },
+        "capacityOrHours": { "type": "string", "maxLength": 120 },
+        "iconKey": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "title", "category", "description", "capacityOrHours", "iconKey"]
+    },
+    "BusRoute": {
+      "title": "BusRoute",
+      "description": "Rajshahi school transport bus route timings and fees.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "routeName": { "type": "string", "maxLength": 120 },
+        "busNumber": { "type": "string", "maxLength": 40 },
+        "stops": { "type": "string", "maxLength": 400 },
+        "morningDeparture": { "type": "string", "maxLength": 40 },
+        "afternoonReturn": { "type": "string", "maxLength": 40 },
+        "monthlyFee": { "type": "number" },
+        "driverContact": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "routeName", "busNumber", "stops", "morningDeparture", "afternoonReturn", "monthlyFee", "driverContact"]
+    },
+    "AdmissionInquiry": {
+      "title": "AdmissionInquiry",
+      "description": "Private parent admission applications containing PII — admin read/manage only.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "referenceCode": { "type": "string", "maxLength": 40 },
+        "studentName": { "type": "string", "maxLength": 140 },
+        "dateOfBirth": { "type": "string", "maxLength": 20 },
+        "desiredClass": { "type": "string", "maxLength": 60 },
+        "stream": { "type": "string", "maxLength": 60 },
+        "guardianName": { "type": "string", "maxLength": 140 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 140 },
+        "previousSchool": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 1200 },
+        "submittedAt": { "type": "string", "maxLength": 50 },
+        "status": { "type": "string", "enum": ["New", "Reviewed", "Contacted", "Enrolled"] }
+      },
+      "required": ["id", "referenceCode", "studentName", "dateOfBirth", "desiredClass", "guardianName", "phone", "email", "submittedAt", "status"]
+    },
+    "ReunionRsvp": {
+      "title": "ReunionRsvp",
+      "description": "Private alumni reunion registrations containing PII — admin read/manage only.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ticketCode": { "type": "string", "maxLength": 40 },
+        "fullName": { "type": "string", "maxLength": 140 },
+        "batchYear": { "type": "string", "maxLength": 10 },
+        "profession": { "type": "string", "maxLength": 160 },
+        "city": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 140 },
+        "guests": { "type": "number" },
+        "tshirtSize": { "type": "string", "enum": ["S", "M", "L", "XL", "XXL"] },
+        "message": { "type": "string", "maxLength": 1000 },
+        "registeredAt": { "type": "string", "maxLength": 50 },
+        "status": { "type": "string", "enum": ["Confirmed", "Pending", "Cancelled"] }
+      },
+      "required": ["id", "ticketCode", "fullName", "batchYear", "phone", "email", "guests", "tshirtSize", "registeredAt", "status"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator directory keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 140 },
+        "role": { "type": "string", "enum": ["admin", "superadmin"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/schoolConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SchoolInfo" },
+      "description": "Public school configuration document (main)."
+    },
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/Notice" },
+      "description": "Official school notices."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Co-curricular events and school activities."
+    },
+    "/blogs/{blogId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "School blog posts and stories."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Photo gallery entries."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoItem" },
+      "description": "Video gallery YouTube items."
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Faculty directory records."
+    },
+    "/committee/{memberId}": {
+      "schema": { "$ref": "#/entities/CommitteeMember" },
+      "description": "Governing body / managing committee members."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "School achievements and awards."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Parent and alumni testimonials."
+    },
+    "/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/RoutineItem" },
+      "description": "Class routines, exam routines, and academic calendar items."
+    },
+    "/fees/{feeId}": {
+      "schema": { "$ref": "#/entities/FeeRow" },
+      "description": "Tuition and admission fee rows per class."
+    },
+    "/results/{resultId}": {
+      "schema": { "$ref": "#/entities/ResultRecord" },
+      "description": "Published student examination result sheets."
+    },
+    "/facilities/{facilityId}": {
+      "schema": { "$ref": "#/entities/FacilityItem" },
+      "description": "Campus facilities and amenities."
+    },
+    "/busRoutes/{routeId}": {
+      "schema": { "$ref": "#/entities/BusRoute" },
+      "description": "Rajshahi school transport bus routes."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/AdmissionInquiry" },
+      "description": "Private parent admission inquiries (PII protected)."
+    },
+    "/reunionRsvps/{rsvpId}": {
+      "schema": { "$ref": "#/entities/ReunionRsvp" },
+      "description": "Private alumni reunion RSVP registrations (PII protected)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized admin accounts keyed by UID."
+    }
+  }
+}

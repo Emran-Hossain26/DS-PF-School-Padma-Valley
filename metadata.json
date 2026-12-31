@@ -1,0 +1,6 @@
+{
+  "name": "Padma Valley Model School",
+  "description": "Primary and Secondary school portal for Padma Valley Model School in Upashahar, Rajshahi, Bangladesh with an open demo Admin Panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
